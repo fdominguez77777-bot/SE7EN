@@ -208,22 +208,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void ping()
     const timer = window.setInterval(() => {
       void ping()
-    }, 60_000)
+    }, 2 * 60_000)
     function onVisible() {
       if (document.visibilityState === 'visible') {
         void ping()
       }
     }
-    function onFocus() {
-      void ping()
-    }
     document.addEventListener('visibilitychange', onVisible)
-    window.addEventListener('focus', onFocus)
     return () => {
       cancelled = true
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
-      window.removeEventListener('focus', onFocus)
     }
   }, [status, token])
 

@@ -11,6 +11,15 @@ export class TtlCache<T> {
     return hit.value;
   }
 
+  /** Entry with its age, for callers that want to serve stale data while refreshing. */
+  peek(key: string): { ageMs: number; value: T } | undefined {
+    const hit = this.store.get(key);
+    if (!hit || Date.now() - hit.at >= this.ttlMs) {
+      return undefined;
+    }
+    return { ageMs: Date.now() - hit.at, value: hit.value };
+  }
+
   set(key: string, value: T) {
     this.store.set(key, { at: Date.now(), value });
     if (this.store.size > 80) {

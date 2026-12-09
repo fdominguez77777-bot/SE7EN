@@ -49,9 +49,10 @@ export function useDailySubmissionInbox(enabled: boolean) {
       return
     }
     const onInbox = () => refresh(true)
+    const onFocus = () => refresh()
     const timer = window.setInterval(() => refresh(), POLL_MS)
     window.addEventListener(DAILY_SUBMISSION_INBOX_EVENT, onInbox)
-    window.addEventListener('focus', onInbox)
+    window.addEventListener('focus', onFocus)
     const onVisible = () => {
       if (!document.hidden) {
         refresh()
@@ -61,7 +62,7 @@ export function useDailySubmissionInbox(enabled: boolean) {
     return () => {
       window.clearInterval(timer)
       window.removeEventListener(DAILY_SUBMISSION_INBOX_EVENT, onInbox)
-      window.removeEventListener('focus', onInbox)
+      window.removeEventListener('focus', onFocus)
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [enabled, refresh])

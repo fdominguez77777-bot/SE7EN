@@ -38,7 +38,7 @@ export class LoginHistoryController {
     @Req() req: Request,
   ): Promise<void> {
     const meta = loginRequestMeta(req.headers, req.socket?.remoteAddress);
-    await this.loginHistory.touchSession(user, meta);
+    await this.loginHistory.heartbeat(user, meta);
   }
 
   @Get()

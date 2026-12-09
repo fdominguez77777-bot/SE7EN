@@ -80,6 +80,8 @@ export class UsersService implements OnModuleInit {
   private readonly byIdInflight: Map<string, Promise<User | null>>;
   private peopleCache: PeopleCache | null;
   private peopleInflight: Promise<PeopleCache> | null;
+  /** Hashes already checked against the default passwords (bcrypt is deliberately slow). */
+  private readonly unknownPasswordHashes = new Set<string>();
 
   constructor(
     @InjectRepository(User)
@@ -250,14 +252,12 @@ export class UsersService implements OnModuleInit {
       .addSelect('user.passwordVault')
       .orderBy('user.id', 'ASC')
       .getMany();
-    const rows: MemberListItemDto[] = [];
-    for (const user of users) {
-      rows.push({
+    return Promise.all(
+      users.map(async (user) => ({
         ...this.toPublicUser(user),
         signInPassword: await this.resolvePlainPassword(user),
-      });
-    }
-    return rows;
+      })),
+    );
   }
 
   async findById(id: number): Promise<User | null> {
@@ -646,6 +646,9 @@ export class UsersService implements OnModuleInit {
     if (!user.password) {
       return null;
     }
+    if (this.unknownPasswordHashes.has(user.password)) {
+      return null;
+    }
     if (await bcrypt.compare(DEFAULT_MEMBER_PASSWORD, user.password)) {
       await this.rememberPlainPassword(user.id, DEFAULT_MEMBER_PASSWORD);
       return DEFAULT_MEMBER_PASSWORD;
@@ -657,6 +660,7 @@ export class UsersService implements OnModuleInit {
       await this.rememberPlainPassword(user.id, DEFAULT_ADMIN_PASSWORD);
       return DEFAULT_ADMIN_PASSWORD;
     }
+    this.unknownPasswordHashes.add(user.password);
     return null;
   }
 

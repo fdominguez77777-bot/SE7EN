@@ -29,7 +29,9 @@ import {
   type TeamBidderInput,
 } from './dashboard-team';
 
-const SUMMARY_CACHE_MS = 8_000;
+const SUMMARY_FRESH_MS = 10_000;
+/** Older summaries are still served instantly while a refresh runs in the background. */
+const SUMMARY_STALE_MS = 5 * 60_000;
 
 function parseBound(value?: string): Date | null {
   if (!value?.trim()) {
@@ -63,7 +65,7 @@ export class DashboardService {
     private readonly interviews: Repository<Interview>,
     private readonly calendar: CalendarService,
   ) {
-    this.summaryCache = new TtlCache(SUMMARY_CACHE_MS);
+    this.summaryCache = new TtlCache(SUMMARY_STALE_MS);
     this.summaryInflight = new Map();
   }
 
@@ -78,19 +80,20 @@ export class DashboardService {
       bounds.weekFrom ?? '',
       bounds.weekTo ?? '',
     ].join(':');
-    const cached = this.summaryCache.get(key);
+    const refresh = () =>
+      singleflight(this.summaryInflight, key, async () => {
+        const value = await this.computeSummary(actor, bounds);
+        this.summaryCache.set(key, value);
+        return value;
+      });
+    const cached = this.summaryCache.peek(key);
     if (cached) {
-      return cached;
-    }
-    return singleflight(this.summaryInflight, key, async () => {
-      const again = this.summaryCache.get(key);
-      if (again) {
-        return again;
+      if (cached.ageMs >= SUMMARY_FRESH_MS) {
+        void refresh().catch(() => undefined);
       }
-      const value = await this.computeSummary(actor, bounds);
-      this.summaryCache.set(key, value);
-      return value;
-    });
+      return cached.value;
+    }
+    return refresh();
   }
 
   private async computeSummary(actor: User, bounds: DashboardBounds) {
@@ -155,6 +158,8 @@ export class DashboardService {
       Math.max(end.getTime(), weekTo.getTime(), tomorrow.getTime()),
     );
 
+    const applicationCredits = this.loadApplicationCredits(windowFrom, windowTo);
+    applicationCredits.catch(() => undefined);
     const people = await this.users
       .createQueryBuilder('user')
       .select([
@@ -192,16 +197,14 @@ export class DashboardService {
     });
 
     const [applicationRows, interviewRows] = await Promise.all([
-      this.loadApplicationCredits(windowFrom, windowTo),
+      applicationCredits,
       this.loadInterviewCredits(windowFrom, windowTo, bidderInputs, actor),
     ]);
 
+    // Anyone with Bidder counts on the board, including Bid Manager + Bidder dual roles.
     const rankedBidderIds = new Set(
       bidderInputs
-        .filter(
-          (row) =>
-            hasRole(row, UserRole.BIDDER) && !hasRole(row, UserRole.BID_MANAGER),
-        )
+        .filter((row) => hasRole(row, UserRole.BIDDER))
         .map((row) => row.id),
     );
     const onTeam = <T extends { bidderId: number | null }>(rows: T[]) =>
@@ -331,10 +334,7 @@ export class DashboardService {
         ...row,
         interviews: weekInterviewByDay.get(row.date) ?? 0,
       })),
-      bidders: team.filter(
-        (row) =>
-          hasRole(row, UserRole.BIDDER) && !hasRole(row, UserRole.BID_MANAGER),
-      ),
+      bidders: team.filter((row) => hasRole(row, UserRole.BIDDER)),
       recent,
     };
   }

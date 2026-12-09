@@ -272,12 +272,14 @@ export class DailySubmissionsService {
     if (actor.role !== UserRole.ADMIN) {
       return this.unreadCount(actor);
     }
-    const items = await this.submissions.find({ select: { id: true } });
-    await this.markReadMany(
-      actor.id,
-      items.map((item) => item.id),
+    await this.reads.query(
+      `INSERT INTO "daily_submission_read" ("userId", "dailySubmissionId", "readAt")
+       SELECT $1, s."id", now() FROM "daily_submission" s
+       ON CONFLICT ("userId", "dailySubmissionId")
+       DO UPDATE SET "readAt" = EXCLUDED."readAt", "updated_at" = now()`,
+      [actor.id],
     );
-    return this.unreadCount(actor);
+    return { count: 0 };
   }
 
   async getOne(id: number, actor: User) {
@@ -791,26 +793,11 @@ export class DailySubmissionsService {
     if (ids.length === 0) {
       return;
     }
-    const existing = await this.reads.find({
-      where: { userId },
-    });
-    const bySubmission = new Map(
-      existing.map((row) => [row.dailySubmissionId, row]),
-    );
     const now = new Date();
-    const rows = ids.map((dailySubmissionId) => {
-      const current = bySubmission.get(dailySubmissionId);
-      if (current) {
-        current.readAt = now;
-        return current;
-      }
-      return this.reads.create({
-        userId,
-        dailySubmissionId,
-        readAt: now,
-      });
-    });
-    await this.reads.save(rows);
+    await this.reads.upsert(
+      ids.map((dailySubmissionId) => ({ userId, dailySubmissionId, readAt: now })),
+      ['userId', 'dailySubmissionId'],
+    );
   }
 
   private async unreadBySubmission(actor: User, items: DailySubmission[]) {

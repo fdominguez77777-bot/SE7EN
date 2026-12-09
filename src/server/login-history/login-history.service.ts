@@ -13,6 +13,8 @@ import {
 
 /** Reuse the same visit row while the member keeps the platform open. */
 const SESSION_IDLE_MS = 45 * 60 * 1000;
+/** Must stay well under the 3-minute window `toRow` uses for `active`. */
+const TOUCH_THROTTLE_MS = 2 * 60 * 1000;
 
 export type LoginHistoryRow = {
   id: number;
@@ -46,9 +48,33 @@ export class LoginHistoryService {
     private readonly calendars: Repository<CalendarAccount>,
   ) {}
 
+  private readonly lastTouch = new Map<string, number>();
+  private readonly touchInflight = new Set<string>();
+
   /** Alias used by auth login — opens or extends a platform visit. */
   async record(user: User, meta: LoginRequestMeta): Promise<void> {
+    this.lastTouch.set(this.touchKey(user, meta), Date.now());
     await this.touchSession(user, meta);
+  }
+
+  /** Heartbeat from an open tab: skips the DB when this browser was touched recently. */
+  async heartbeat(user: User, meta: LoginRequestMeta): Promise<void> {
+    const key = this.touchKey(user, meta);
+    const last = this.lastTouch.get(key) ?? 0;
+    if (Date.now() - last < TOUCH_THROTTLE_MS || this.touchInflight.has(key)) {
+      return;
+    }
+    this.touchInflight.add(key);
+    this.lastTouch.set(key, Date.now());
+    try {
+      await this.touchSession(user, meta);
+    } finally {
+      this.touchInflight.delete(key);
+    }
+  }
+
+  private touchKey(user: User, meta: LoginRequestMeta): string {
+    return `${user.id}:${meta.userAgent ?? ''}`;
   }
 
   /**

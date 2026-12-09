@@ -67,10 +67,16 @@ import { WeeklyInvoicesModule } from './weekly-invoices/weekly-invoices.module';
             ? { rejectUnauthorized: false }
             : false,
           extra: process.env.VERCEL
-            ? { max: 1, connectionTimeoutMillis: 20_000 }
-            : {
-                // Aiven hobby caps at ~20; Next HMR can leave dead Nest pools behind.
+            ? {
+                // A single connection serialized every parallel query in a request.
                 max: 3,
+                connectionTimeoutMillis: 20_000,
+                idleTimeoutMillis: 10_000,
+              }
+            : {
+                // Aiven hobby caps at ~20; Next HMR can leave dead Nest pools behind
+                // (idleTimeoutMillis lets those drain).
+                max: 8,
                 connectionTimeoutMillis: 30_000,
                 idleTimeoutMillis: 30_000,
                 keepAlive: true,

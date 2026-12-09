@@ -26,7 +26,7 @@ type RankMetric = 'applications' | 'interviews'
 type RankPeriod = 'day' | 'week' | 'custom'
 type ChartMode = 'total' | 'average'
 
-const DASHBOARD_REFRESH_MS = 12_000
+const DASHBOARD_REFRESH_MS = 30_000
 
 function metricForPeriod(
   bidder: DashboardTeamBidder,
@@ -118,16 +118,11 @@ export function DashboardPage() {
         void refresh(false)
       }
     }
-    function onFocus() {
-      void refresh(false)
-    }
     document.addEventListener('visibilitychange', onVisible)
-    window.addEventListener('focus', onFocus)
     return () => {
       cancelled = true
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
-      window.removeEventListener('focus', onFocus)
     }
   }, [load])
 
@@ -167,9 +162,7 @@ export function DashboardPage() {
         role: bidder.role ?? 'BIDDER',
         roles: bidder.roles,
       }
-      return (
-        hasMemberRole(member, 'BIDDER') && !hasMemberRole(member, 'BID_MANAGER')
-      )
+      return hasMemberRole(member, 'BIDDER')
     })
     const rows = pool.map((bidder) => {
       const value = metricForPeriod(bidder, rankPeriod, rankMetric)
