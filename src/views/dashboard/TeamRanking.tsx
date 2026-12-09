@@ -101,21 +101,21 @@ export function TeamRanking({
   metricLabel,
   currentUserId,
   isStaff,
+  finishGoal,
 }: {
   rows: RankingRow[]
   metricLabel: string
   currentUserId?: number
   isStaff: boolean
+  /** Fixed finish line (e.g. applications target). Defaults to the top score. */
+  finishGoal?: number
 }) {
-  const ranked = rows
-    .filter((row) => row.rank > 0)
-    .sort(
-      (a, b) =>
-        a.rank - b.rank ||
-        b.value - a.value ||
-        a.bidder.name.localeCompare(b.bidder.name),
-    )
-  const runners = ranked.filter((row) => row.value > 0)
+  const ranked = [...rows].sort(
+    (a, b) =>
+      (a.rank || 999) - (b.rank || 999) ||
+      b.value - a.value ||
+      a.bidder.name.localeCompare(b.bidder.name),
+  )
   const leader = ranked.find((row) => row.rank === 1) ?? null
   const you = currentUserId
     ? ranked.find((row) => row.bidder.id === currentUserId)
@@ -123,8 +123,9 @@ export function TeamRanking({
   const metric = metricLabel.toLowerCase()
   const yourGap =
     you && leader ? Math.max(0, leader.value - you.value) : null
-  const max = Math.max(...runners.map((row) => row.value), 1)
-  const finish = metric === 'applications' ? 100 : max
+  const max = Math.max(...ranked.map((row) => row.value), 1)
+  const finish = finishGoal != null && finishGoal > 0 ? finishGoal : max
+  const showGoal = finishGoal != null && finishGoal > 0
 
   return (
     <div className="podium">
@@ -147,18 +148,20 @@ export function TeamRanking({
         </div>
       ) : null}
 
-      {runners.length > 0 ? (
+      {ranked.length > 0 ? (
         <div className="race-board">
-          {finish === 100 ? <div className="race-goal">100</div> : null}
+          {showGoal ? (
+            <div className="race-goal">{finish.toLocaleString()}</div>
+          ) : null}
           <ol className="race" aria-label={`${metricLabel} ranking`}>
-            {runners.map((row) => (
+            {ranked.map((row) => (
               <Lane
                 key={row.bidder.id}
                 row={row}
                 ratio={Math.min(row.value / finish, 1)}
                 isStaff={isStaff}
                 isYou={row.bidder.id === currentUserId}
-                isLeader={row.rank === 1}
+                isLeader={row.rank === 1 && row.value > 0}
               />
             ))}
           </ol>

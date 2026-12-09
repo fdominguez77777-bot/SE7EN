@@ -15,6 +15,7 @@ export function usePeriodFilter(defaultPreset: PeriodPreset = 'today') {
   const [preset, setPreset] = useState<PeriodPreset>(defaultPreset)
   const [fromDate, setFromDate] = useState(initial.fromDate)
   const [toDate, setToDate] = useState(initial.toDate)
+  const [openDatesSignal, setOpenDatesSignal] = useState(0)
   const [applied, setApplied] = useState({
     preset: defaultPreset,
     fromDate: initial.fromDate,
@@ -25,9 +26,14 @@ export function usePeriodFilter(defaultPreset: PeriodPreset = 'today') {
     [applied],
   )
 
+  function requestOpenDates() {
+    setOpenDatesSignal((value) => value + 1)
+  }
+
   function onPreset(next: PeriodPreset) {
     setPreset(next)
     if (next === 'custom') {
+      requestOpenDates()
       return
     }
     const dates = datesForPreset(next, fromDate, toDate)
@@ -47,6 +53,12 @@ export function usePeriodFilter(defaultPreset: PeriodPreset = 'today') {
     setApplied({ preset: 'custom', fromDate: nextFrom, toDate: nextTo })
   }
 
+  /** Switch to Custom ranking/filter and open the calendar to pick days. */
+  function beginCustomRange() {
+    setPreset('custom')
+    requestOpenDates()
+  }
+
   return {
     preset,
     fromDate,
@@ -56,6 +68,8 @@ export function usePeriodFilter(defaultPreset: PeriodPreset = 'today') {
     onPreset,
     applyFilter,
     applyCustom,
+    beginCustomRange,
+    openDatesSignal,
     range,
     applied,
   }
@@ -71,6 +85,7 @@ export function PeriodSelector({
   onRange,
   onFilter,
   onRefresh,
+  openDatesSignal,
   label,
 }: {
   preset: PeriodPreset
@@ -83,6 +98,7 @@ export function PeriodSelector({
   onRange?: (fromDate: string, toDate: string) => void
   onFilter?: () => void
   onRefresh?: () => void
+  openDatesSignal?: number
   label?: string
 }) {
   const shown = datesForPreset(preset, fromDate, toDate)
@@ -121,6 +137,7 @@ export function PeriodSelector({
           from={shown.fromDate}
           to={shown.toDate}
           onChange={pickRange}
+          openSignal={openDatesSignal}
         />
       </div>
       <div className="period-toolbar-actions">

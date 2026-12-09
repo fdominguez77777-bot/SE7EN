@@ -46,6 +46,48 @@ export function interviewRate(interviews: number, applications: number) {
   return Math.round((interviews / applications) * 1000) / 10
 }
 
+/** Daily targets used as 100% on the ranking track. */
+export const APPLICATIONS_PER_DAY = 100
+export const INTERVIEWS_PER_DAY = 3
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000
+
+export function daysInRange(from: Date, toExclusive: Date) {
+  const days = Math.round((toExclusive.getTime() - from.getTime()) / MS_PER_DAY)
+  return Math.max(1, days)
+}
+
+/** Finish-line goal: perDay for day, ×5 for week, days×perDay for custom. */
+export function rankingFinishGoal(
+  period: 'day' | 'week' | 'custom',
+  range: Pick<DateRange, 'from' | 'to'>,
+  perDay: number,
+) {
+  if (period === 'day') {
+    return perDay
+  }
+  if (period === 'week') {
+    return perDay * 5
+  }
+  return perDay * daysInRange(range.from, range.to)
+}
+
+/** Finish-line goal for applications: 100/day, 500/week, days×100 for custom. */
+export function applicationFinishGoal(
+  period: 'day' | 'week' | 'custom',
+  range: Pick<DateRange, 'from' | 'to'>,
+) {
+  return rankingFinishGoal(period, range, APPLICATIONS_PER_DAY)
+}
+
+/** Finish-line goal for interviews: 3/day, 15/week, days×3 for custom. */
+export function interviewFinishGoal(
+  period: 'day' | 'week' | 'custom',
+  range: Pick<DateRange, 'from' | 'to'>,
+) {
+  return rankingFinishGoal(period, range, INTERVIEWS_PER_DAY)
+}
+
 export function formatRate(rate: number | null) {
   if (rate == null) {
     return '—'
@@ -132,10 +174,6 @@ export function rankingMetal(
 export function assignDenseRanks(values: number[]) {
   if (values.length === 0) {
     return []
-  }
-  const max = Math.max(...values)
-  if (max <= 0) {
-    return values.map(() => 0)
   }
   const sorted = [...values].sort((a, b) => b - a)
   const rankByValue = new Map<number, number>()

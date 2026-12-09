@@ -82,6 +82,8 @@ export function DateRangePicker({
   id,
   max,
   defaultOpen = false,
+  /** Increment to force the calendar open (e.g. after choosing Custom). */
+  openSignal,
   disabled = false,
   className = '',
 }: {
@@ -92,6 +94,7 @@ export function DateRangePicker({
   id?: string
   max?: string
   defaultOpen?: boolean
+  openSignal?: number
   disabled?: boolean
   className?: string
 }) {
@@ -107,6 +110,7 @@ export function DateRangePicker({
   const popRef = useRef<HTMLDivElement>(null)
   const drag = useRef({ active: false, moved: false })
   const today = toIsoDate(new Date())
+  const lastOpenSignal = useRef(openSignal)
 
   useEffect(() => setMounted(true), [])
 
@@ -128,6 +132,20 @@ export function DateRangePicker({
     setHover(null)
     setOpen(true)
   }
+
+  useEffect(() => {
+    if (openSignal == null || openSignal === lastOpenSignal.current) {
+      return
+    }
+    lastOpenSignal.current = openSignal
+    if (disabled) {
+      return
+    }
+    setView(monthKey(from || today))
+    setAnchor(null)
+    setHover(null)
+    setOpen(true)
+  }, [openSignal, disabled, from, today])
 
   const place = useCallback(() => {
     const trigger = triggerRef.current

@@ -274,10 +274,10 @@ export function sumCountMap(counts: Map<number, number>) {
   return total;
 }
 
-/** Applied and draft rows both count toward dashboard / ranking totals. */
+/** Only Applied rows count. Draft stays on the applications list and out of totals. */
 export function countsTowardApplicationTotal(status: string | null | undefined) {
   const normalized = (status ?? '').trim().toLowerCase();
-  return normalized === 'applied' || normalized === 'draft';
+  return normalized === 'applied';
 }
 
 export function countApplicationsByBidderName(

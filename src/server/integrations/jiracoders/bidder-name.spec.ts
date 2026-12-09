@@ -43,7 +43,7 @@ describe('bidder name matching', () => {
         ],
         team,
       ).get(5),
-    ).toBe(2);
+    ).toBe(1);
   });
 
   it('does not fuzzy-match when two local names are equally close', () => {
@@ -72,7 +72,7 @@ describe('bidder name matching', () => {
       team,
     );
     expect(counts.get(4)).toBe(1);
-    expect(counts.get(2)).toBe(2);
+    expect(counts.get(2)).toBe(1);
     expect(counts.get(9)).toBe(1);
   });
 
@@ -206,16 +206,16 @@ describe('jira bidder identity', () => {
 });
 
 describe('application status counting', () => {
-  it('counts applied and draft applications', () => {
-    expect(countsTowardApplicationTotal('draft')).toBe(true);
-    expect(countsTowardApplicationTotal('Draft')).toBe(true);
+  it('counts only applied applications', () => {
+    expect(countsTowardApplicationTotal('draft')).toBe(false);
+    expect(countsTowardApplicationTotal('Draft')).toBe(false);
     expect(countsTowardApplicationTotal('applied')).toBe(true);
     expect(countsTowardApplicationTotal('Applied')).toBe(true);
     expect(countsTowardApplicationTotal('interviewing')).toBe(false);
     expect(countsTowardApplicationTotal('')).toBe(false);
   });
 
-  it('credits bidder totals from applied and draft rows', () => {
+  it('credits bidder totals from applied rows only', () => {
     const local = [
       { id: 8, name: 'Yel' },
       { id: 3, name: 'Ada Lovelace' },
@@ -231,7 +231,7 @@ describe('application status counting', () => {
       ],
       local,
     );
-    expect(counts.get(8)).toBe(4);
-    expect(counts.get(3)).toBe(1);
+    expect(counts.get(8)).toBe(2);
+    expect(counts.get(3) ?? 0).toBe(0);
   });
 });

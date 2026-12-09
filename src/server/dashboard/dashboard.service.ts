@@ -402,7 +402,7 @@ export class DashboardService {
         .leftJoinAndSelect('app.bidder', 'bidder')
         .where('app.appliedAt >= :from AND app.appliedAt < :to', { from, to })
         .andWhere('LOWER(app.status) IN (:...statuses)', {
-          statuses: ['applied', 'draft'],
+          statuses: ['applied'],
         })
         .orderBy('app.appliedAt', 'DESC')
         .getMany();

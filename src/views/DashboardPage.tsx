@@ -10,11 +10,12 @@ import { PeriodSelector, usePeriodFilter } from '../ui/PeriodSelector'
 import { rangeQuery, resolveRange } from '../ui/reporting-period'
 import { ActivityChart } from './dashboard/ActivityChart'
 import { CentralClock } from './dashboard/CentralClock'
-import { ConnectTeam } from './dashboard/ConnectTeam'
 import {
+  applicationFinishGoal,
   assignDenseRanks,
   formatRate,
   formatSignedPercent,
+  interviewFinishGoal,
   interviewRate,
   percentChange,
 } from './dashboard/metrics'
@@ -185,7 +186,6 @@ export function DashboardPage() {
       )
   }, [summary, rankMetric, rankPeriod])
 
-  const rankingHasActivity = performance.some((row) => row.value > 0)
   const weekRate = interviewRate(weekInts, weekApps)
   const appsPerBidder =
     activeBidderCount > 0 ? weekApps / activeBidderCount : null
@@ -270,6 +270,7 @@ export function DashboardPage() {
         onToDate={period.setToDate}
         onRange={period.applyCustom}
         onFilter={period.applyFilter}
+        openDatesSignal={period.openDatesSignal}
         onRefresh={() => {
           setLoading(true)
           load()
@@ -446,7 +447,12 @@ export function DashboardPage() {
           <div className="dash-rank-tools">
             <Segmented
               value={rankPeriod}
-              onChange={setRankPeriod}
+              onChange={(next) => {
+                setRankPeriod(next)
+                if (next === 'custom') {
+                  period.beginCustomRange()
+                }
+              }}
               options={[
                 { id: 'day', label: 'Day' },
                 { id: 'week', label: 'Week' },
@@ -472,15 +478,6 @@ export function DashboardPage() {
           </div>
         ) : performance.length === 0 ? (
           <EmptyState title="No teammates to rank." />
-        ) : !rankingHasActivity ? (
-          <div className="dash-rank-idle">
-            <p className="dash-rank-idle-note">
-              No {rankMetric === 'interviews' ? 'interviews' : 'applications'} to rank for{' '}
-              {rankPeriod === 'day' ? 'today' : rankPeriod === 'week' ? 'this week' : 'this range'} yet. Try Week
-              or a custom range.
-            </p>
-            <ConnectTeam />
-          </div>
         ) : (
           <TeamRanking
             rows={performance}
@@ -489,6 +486,11 @@ export function DashboardPage() {
             }
             currentUserId={user?.id}
             isStaff={isStaff}
+            finishGoal={
+              rankMetric === 'applications'
+                ? applicationFinishGoal(rankPeriod, range)
+                : interviewFinishGoal(rankPeriod, range)
+            }
           />
         )}
       </SectionCard>
