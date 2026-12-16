@@ -129,9 +129,7 @@ export class BidderProfilesService {
     this.assertAdmin(actor);
     const profile = await this.requireProfile(id);
     if (bidderId === null) {
-      profile.assignedBidderId = null;
-      profile.assignedBidder = null;
-      await this.profiles.save(profile);
+      await this.profiles.update({ id }, { assignedBidderId: null });
       await this.audit.record('candidate_profile', id, 'unassign', actor.id, {
         profileId: id,
       });
@@ -144,8 +142,13 @@ export class BidderProfilesService {
       throw new BadRequestException(rejected);
     }
     await this.dataSource.transaction(async (manager) => {
-      profile.assignedBidderId = bidder.id;
-      await manager.save(profile);
+      // Update the FK directly. Saving the loaded entity can keep the old
+      // `assignedBidder` relation and silently ignore a new assignedBidderId.
+      await manager.update(
+        BidderProfile,
+        { id },
+        { assignedBidderId: bidder.id },
+      );
       await manager.update(
         JobApplication,
         { candidateProfileId: id, bidderId: IsNull() },

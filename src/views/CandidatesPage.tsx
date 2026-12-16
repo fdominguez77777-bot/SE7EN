@@ -276,11 +276,14 @@ export function CandidatesPage() {
   const [loading, setLoading] = useState(true)
   const [deletingId, setDeletingId] = useState<number | null>(null)
 
-  async function load() {
+  async function load(fresh = false) {
+    const getConfig = fresh
+      ? ({ skipGetCache: true } as { skipGetCache?: boolean })
+      : undefined
     const [{ data }] = await Promise.all([
-      api.get<CandidateProfile[]>('/bidder-profiles'),
+      api.get<CandidateProfile[]>('/bidder-profiles', getConfig),
       isAdmin
-        ? api.get<User[]>('/users').then(({ data: userRows }) => {
+        ? api.get<User[]>('/users', getConfig).then(({ data: userRows }) => {
             setUsers(userRows)
           })
         : Promise.resolve(),
@@ -504,12 +507,12 @@ export function CandidatesPage() {
             setEditingId(null)
           }}
           onSaved={async () => {
-            await load()
+            await load(true)
           }}
           onDeleted={async () => {
             setMode('list')
             setEditingId(null)
-            await load()
+            await load(true)
           }}
         />
       )}
@@ -579,7 +582,10 @@ export function CandidateEditor({
   const assigneeOptions = useMemo(() => {
     return users
       .filter(
-        (row) => row.isActive !== false && ASSIGNABLE_ROLES.includes(row.role),
+        (row) =>
+          row.isActive !== false &&
+          (ASSIGNABLE_ROLES.includes(row.role) ||
+            (row.roles ?? []).some((role) => ASSIGNABLE_ROLES.includes(role))),
       )
       .slice()
       .sort((a, b) => {
@@ -868,7 +874,12 @@ export function CandidateEditor({
                 <Button
                   variant="secondary"
                   className="mt-2 !px-2.5 !py-1 text-xs"
-                  onClick={() => setAssignOpen((open) => !open)}
+                  onClick={() => {
+                    if (!assignOpen) {
+                      setAssignUserId(assigned ? String(assigned.id) : '')
+                    }
+                    setAssignOpen((open) => !open)
+                  }}
                 >
                   {assigned ? 'Change assignment' : 'Assign'}
                 </Button>

@@ -17,11 +17,13 @@ describe('BidderProfilesService assignment', () => {
     find: jest.fn(),
     findOne: jest.fn(),
     save: jest.fn(),
+    update: jest.fn(),
     create: jest.fn(),
     remove: jest.fn(),
   };
   const usersService = {
     findByIdOrFail: jest.fn(),
+    forgetPeopleCache: jest.fn(),
   };
   const audit = { record: jest.fn() };
   const manager = {
@@ -92,10 +94,19 @@ describe('BidderProfilesService assignment', () => {
 
     const reassigned = await service.assignBidder(1, 11, admin);
     expect(reassigned.assignedBidderId).toBe(11);
+    expect(manager.update).toHaveBeenCalledWith(
+      BidderProfile,
+      { id: 1 },
+      { assignedBidderId: 11 },
+    );
 
     const unassigned = await service.assignBidder(1, null, admin);
     expect(unassigned.assignedBidderId).toBeNull();
     expect(unassigned.assignedUser).toBeNull();
+    expect(profiles.update).toHaveBeenCalledWith(
+      { id: 1 },
+      { assignedBidderId: null },
+    );
   });
 
   it('assigns a candidate to an admin and a bid manager', async () => {
