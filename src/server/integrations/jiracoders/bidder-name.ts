@@ -65,6 +65,20 @@ export function matchBidderIdByName(
     return exact[0]?.id ?? null;
   }
 
+  // Jira short handles ("muh") onto the one local name they uniquely prefix
+  // ("Muhammad"). Require 3+ chars so tiny stubs like "al" stay ambiguous.
+  if (key.length >= 3) {
+    const prefixed = bidders
+      .filter((bidder) => {
+        const name = normalizeBidderName(bidder.name);
+        return name.length > key.length && name.startsWith(key);
+      })
+      .sort((left, right) => left.id - right.id);
+    if (prefixed.length === 1) {
+      return prefixed[0]?.id ?? null;
+    }
+  }
+
   const fuzzyLimit = maxFuzzyDistance(key);
   if (fuzzyLimit <= 0) {
     return null;
@@ -233,9 +247,13 @@ export function jiraBidderIdentityByLocalId(
     if (!key) {
       continue;
     }
-    const prefixed = open().filter((bidder) =>
-      normalizeBidderName(bidder.name).startsWith(`${key} `),
-    );
+    const prefixed = open().filter((bidder) => {
+      const name = normalizeBidderName(bidder.name);
+      return (
+        name.startsWith(`${key} `) ||
+        (key.length >= 3 && name.length > key.length && name.startsWith(key))
+      );
+    });
     if (prefixed.length === 1) {
       claim(prefixed[0]?.id ?? null, stat);
     }
@@ -261,7 +279,11 @@ export function countsFromBidderStats(
     if (bidderId == null) {
       continue;
     }
-    counts.set(bidderId, Number(row.applicationsCount) || 0);
+    // Sum when several Jira handles map onto one local member (muh + Muhammad).
+    counts.set(
+      bidderId,
+      (counts.get(bidderId) ?? 0) + (Number(row.applicationsCount) || 0),
+    );
   }
   return counts;
 }

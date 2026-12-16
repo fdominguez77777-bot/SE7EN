@@ -46,6 +46,25 @@ describe('bidder name matching', () => {
     ).toBe(1);
   });
 
+  it('matches short Jira handles that uniquely prefix a local name', () => {
+    const team = [
+      { id: 24, name: 'Muhammad' },
+      { id: 23, name: 'Maani' },
+      { id: 9, name: 'Vincent' },
+    ];
+    expect(matchBidderIdByName('muh', team)).toBe(24);
+    expect(matchBidderIdByName('Muh', team)).toBe(24);
+    // Too short to claim a unique prefix.
+    expect(matchBidderIdByName('mu', team)).toBeNull();
+    // Ambiguous prefix across two local names.
+    expect(
+      matchBidderIdByName('ma', [
+        { id: 1, name: 'Maani' },
+        { id: 2, name: 'Marcus' },
+      ]),
+    ).toBeNull();
+  });
+
   it('does not fuzzy-match when two local names are equally close', () => {
     const team = [
       { id: 1, name: 'Maani' },
@@ -202,6 +221,38 @@ describe('jira bidder identity', () => {
     expect(identity.get(17)).toEqual({ name: 'Muhammad', username: 'cameron' });
     expect(identity.get(6)).toEqual({ name: 'Yel', username: 'esad' });
     expect(identity.get(2)).toEqual({ name: 'Admin', username: 'admin' });
+  });
+
+  it('maps a short Jira handle onto the local bidder it uniquely prefixes', () => {
+    const local = [
+      { id: 24, name: 'Muhammad', profileKeys: ['cameron hicks', 'cameron'] },
+      { id: 23, name: 'Maani', profileKeys: ['david'] },
+      { id: 9, name: 'Vincent', profileKeys: ['edward'] },
+    ];
+    const identity = jiraBidderIdentityByLocalId(
+      [
+        { name: 'muh', username: 'estevan' },
+        { name: 'Maani', username: 'david' },
+        { name: 'vincent', username: 'edward' },
+      ],
+      local,
+    );
+    expect(identity.get(24)).toEqual({ name: 'muh', username: 'estevan' });
+    expect(identity.get(23)).toEqual({ name: 'Maani', username: 'david' });
+    expect(identity.get(9)).toEqual({ name: 'vincent', username: 'edward' });
+    const counts = countsFromBidderStats(
+      [
+        { name: 'muh', applicationsCount: 83 },
+        { name: 'Muhammad', applicationsCount: 0 },
+        { name: 'Maani', applicationsCount: 37 },
+        { name: 'vincent', applicationsCount: 21 },
+      ],
+      local,
+    );
+    expect(counts.get(24)).toBe(83);
+    expect(counts.get(23)).toBe(37);
+    expect(counts.get(9)).toBe(21);
+    expect(sumCountMap(counts)).toBe(141);
   });
 });
 

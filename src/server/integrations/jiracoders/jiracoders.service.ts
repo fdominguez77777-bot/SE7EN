@@ -354,8 +354,11 @@ export class JiracodersApplicationsService {
     fresh = false,
   ): Promise<CreditedApplication[]> {
     const bidders = await this.loadLocalBidders();
+    // Upstream list ignores from/to dates; ask for applied-only so the page
+    // budget is spent on rows that can count toward totals.
     const mapped = await this.collectMapped(
       {
+        status: 'applied',
         fromDate: from ? utcDateKey(from) : undefined,
         toDate: to ? utcDateKey(new Date(to.getTime() - 1)) : undefined,
       },
