@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { Link } from '@/lib/navigation'
 import { Loader2, Plus, Search } from 'lucide-react'
 
-import { api, getApiErrorMessage } from '../api/client'
+import { api, getApiErrorMessage, invalidateApiGets } from '../api/client'
 import type { CandidateProfile, Education, JobApplication, User, WorkExperience } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { EntityAvatar } from '../ui/avatar'
@@ -277,13 +277,13 @@ export function CandidatesPage() {
   const [deletingId, setDeletingId] = useState<number | null>(null)
 
   async function load(fresh = false) {
-    const getConfig = fresh
-      ? ({ skipGetCache: true } as { skipGetCache?: boolean })
-      : undefined
+    if (fresh) {
+      invalidateApiGets()
+    }
     const [{ data }] = await Promise.all([
-      api.get<CandidateProfile[]>('/bidder-profiles', getConfig),
+      api.get<CandidateProfile[]>('/bidder-profiles'),
       isAdmin
-        ? api.get<User[]>('/users', getConfig).then(({ data: userRows }) => {
+        ? api.get<User[]>('/users').then(({ data: userRows }) => {
             setUsers(userRows)
           })
         : Promise.resolve(),
