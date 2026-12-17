@@ -101,11 +101,13 @@ describe('jiracoders mapper', () => {
     );
     expect(viaFirstName?.bidderId).toBe(12);
 
-    const nameWins = mapApplicationListItem(
+    // Profile assignment wins when Jira's bidder field is stale or disagrees.
+    const profileWins = mapApplicationListItem(
       { ...listFixture, bidder: { name: 'Yel' }, profile: { name: 'Edward Ellis' } },
       bidders,
     );
-    expect(nameWins?.bidderId).toBe(8);
+    expect(profileWins?.bidderId).toBe(12);
+    expect(profileWins?.bidderName).toBe('Vincent');
 
     const unknown = mapApplicationListItem(
       { ...listFixture, bidder: { name: 'saad' }, profile: { name: 'Nobody' } },

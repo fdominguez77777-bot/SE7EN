@@ -1,7 +1,4 @@
-import {
-  creditApplicationBidderId,
-  matchBidderIdByName,
-} from './bidder-name';
+import { creditApplicationBidderId } from './bidder-name';
 import {
   JiracodersApplicationDetails,
   JiracodersApplicationListItem,
@@ -188,10 +185,9 @@ export function mapApplicationListItem(
   const jiraBidderName = text(row.bidder?.name);
   const profileName = profileDisplayName(row.profile);
   const bidderId = creditApplicationBidderId(jiraBidderName, profileName, bidders);
-  const bidderName =
-    matchBidderIdByName(jiraBidderName, bidders) == null && bidderId != null
-      ? (bidders.find((bidder) => bidder.id === bidderId)?.name ?? jiraBidderName)
-      : jiraBidderName;
+  const matched = bidderId != null ? bidders.find((bidder) => bidder.id === bidderId) : null;
+  // Show the local member who received credit (profile owner), not a stale Jira handle.
+  const bidderName = matched?.name ?? jiraBidderName;
 
   return {
     id: row.id,

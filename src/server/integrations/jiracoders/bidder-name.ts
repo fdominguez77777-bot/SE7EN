@@ -131,10 +131,11 @@ export function matchBidderIdByProfile(
 }
 
 /**
- * JiraCoders' bidder is often the profile identity (e.g. "Edward Ellis"), not
- * the local member name ("Vincent"). Match local users first, then treat the
- * Jira bidder name as a profile key, then the application profile name.
- * Profile labels stay as Jira sent them.
+ * Credit the local member who owns the profile being applied with.
+ * Jira's bidder field can stay stale after a reassignment (Cameron Hicks apps
+ * still arrive as bidder "Muhammad"), so profile assignment wins, then the
+ * Jira bidder name as a profile key (Edward Ellis → Vincent), then the local
+ * member name / short handle (muh → Muhammad).
  */
 export function creditApplicationBidderId(
   bidderName: string | null | undefined,
@@ -142,9 +143,9 @@ export function creditApplicationBidderId(
   bidders: Array<{ id: number; name: string; profileKeys?: string[] }>,
 ): number | null {
   return (
-    matchBidderIdByName(bidderName, bidders) ??
+    matchBidderIdByProfile(profileName, bidders) ??
     matchBidderIdByProfile(bidderName, bidders) ??
-    matchBidderIdByProfile(profileName, bidders)
+    matchBidderIdByName(bidderName, bidders)
   );
 }
 

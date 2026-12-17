@@ -24,7 +24,6 @@ import {
   countsTowardApplicationTotal,
   creditApplicationBidderId,
   jiraBidderIdentityByLocalId,
-  matchBidderIdByName,
   normalizeBidderName,
 } from './bidder-name';
 import { JiracodersClient } from './jiracoders.client';
@@ -595,18 +594,11 @@ function recreditMappedRow(
     bidders,
   );
   const matched = bidderId != null ? bidders.find((bidder) => bidder.id === bidderId) : null;
-  // Keep the upstream Jira bidder label when it already matched a local user name;
-  // otherwise show the local member who owns the profile.
-  const localNameMatched =
-    row.bidderName != null && matchBidderIdByName(row.bidderName, bidders) != null;
   return {
     ...row,
     profileName,
     bidderId,
-    bidderName:
-      bidderId != null && !localNameMatched
-        ? (matched?.name ?? row.bidderName)
-        : row.bidderName,
+    bidderName: matched?.name ?? row.bidderName,
   };
 }
 

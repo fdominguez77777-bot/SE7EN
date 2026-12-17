@@ -2,6 +2,7 @@ import {
   countApplicationsByBidderName,
   countsFromBidderStats,
   countsTowardApplicationTotal,
+  creditApplicationBidderId,
   jiraBidderIdentityByLocalId,
   jiraStatsRange,
   matchBidderIdByEmail,
@@ -225,7 +226,7 @@ describe('jira bidder identity', () => {
 
   it('maps a short Jira handle onto the local bidder it uniquely prefixes', () => {
     const local = [
-      { id: 24, name: 'Muhammad', profileKeys: ['cameron hicks', 'cameron'] },
+      { id: 24, name: 'Muhammad', profileKeys: ['estevan haaga', 'estevan', 'cameron hicks', 'cameron'] },
       { id: 23, name: 'Maani', profileKeys: ['david'] },
       { id: 9, name: 'Vincent', profileKeys: ['edward'] },
     ];
@@ -253,6 +254,33 @@ describe('jira bidder identity', () => {
     expect(counts.get(23)).toBe(37);
     expect(counts.get(9)).toBe(21);
     expect(sumCountMap(counts)).toBe(141);
+  });
+});
+
+describe('creditApplicationBidderId', () => {
+  it('credits the member who owns the profile even when Jira bidder is stale', () => {
+    const local = [
+      {
+        id: 23,
+        name: 'Maani',
+        profileKeys: ['cameron hicks', 'cameron', 'david barberis', 'david'],
+      },
+      {
+        id: 24,
+        name: 'Muhammad',
+        profileKeys: ['estevan haaga', 'estevan'],
+      },
+    ];
+    expect(
+      creditApplicationBidderId('Muhammad', 'Cameron Hicks', local),
+    ).toBe(23);
+    expect(
+      creditApplicationBidderId('muh', 'Cameron Hicks', local),
+    ).toBe(23);
+    expect(
+      creditApplicationBidderId('Muhammad', 'Estevan Haaga', local),
+    ).toBe(24);
+    expect(creditApplicationBidderId('muh', null, local)).toBe(24);
   });
 });
 
