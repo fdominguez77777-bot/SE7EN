@@ -12,21 +12,22 @@ export type RankingRow = {
 
 function Runner({ lead }: { lead: boolean }) {
   return (
-    <svg viewBox="0 0 46 36" className="race-figure" aria-hidden="true">
-      {lead ? (
-        <g className="race-streak">
-          <path d="M1.2 12.5 H7.4" />
-          <path d="M0.4 16.4 H8" />
-          <path d="M2 20.2 H7.2" />
-        </g>
-      ) : null}
-      <ellipse className="race-shadow" cx="24" cy="33.4" rx="12" ry="1.15" />
-      <circle cx="32" cy="6.8" r="3.05" />
-      <path d="M30.1 9.7 L22.6 18.2" />
-      <path d="M27.2 12.2 L18.4 16.4 L14.6 13.4" />
-      <path d="M27.2 12.2 L35.4 15.6 L40.4 12.2" />
-      <path d="M22.6 18.2 L14.4 26.6 L9.2 30.2" />
-      <path d="M22.6 18.2 L30.6 27.2 L38.8 31.6" />
+    <svg
+      viewBox="0 0 56 40"
+      className={`race-figure${lead ? ' is-lead' : ''}`}
+      aria-hidden="true"
+    >
+      <g className="race-streak">
+        <path d="M1 12h13" />
+        <path d="M0 17h16" />
+        <path d="M2 22h12" />
+        <path d="M1 27h10" />
+      </g>
+      <ellipse className="race-shadow" cx="32" cy="37.8" rx="13" ry="1.2" />
+      <path
+        className="race-body"
+        d="M38.4 2.4c2.2 0 4 1.8 4 4s-1.8 4-4 4-4-1.8-4-4 1.8-4 4-4zm-9.6 9.1c2.6-2.1 6.4-2.8 10.2-1.5l2.1-.2 1.4 3.4-2.8.3c-2.4-.7-4.8-.2-6.5 1.4l-1.8 1.7 8.6 2.6-.9 3.1-9.8-3-2.4 8.8-3.4-.9 2.6-9.5-2.1-1.1zm12.4 1.2 8.8 5.4-2.1 3.2-8.9-5.5zm-11.2 2.4-8.2-4.1-2 3.1 8.1 4.1zm5.2 8.6 8.8 2.4 3.4 9.6-3.5 1.1-2.9-8.2-7.9-2.2zm-5.8-.6-8.6 6.2-2.6 7.8 3.4 1.1 2.3-6.9 7.6-5.5z"
+      />
     </svg>
   )
 }
@@ -43,7 +44,7 @@ function FinishFlag() {
           width={2.7}
           height={2.7}
           fill={(col + row) % 2 === 0 ? '#f6f6f7' : '#15171b'}
-        />
+        />,
       )
     }
   }

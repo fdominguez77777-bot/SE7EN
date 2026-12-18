@@ -23,7 +23,9 @@ import {
   countsFromBidderStats,
   countsTowardApplicationTotal,
   creditApplicationBidderId,
+  JIRA_STATS_TIME_ZONE,
   jiraBidderIdentityByLocalId,
+  jiraStatsRange,
   normalizeBidderName,
 } from './bidder-name';
 import { JiracodersClient } from './jiracoders.client';
@@ -327,6 +329,25 @@ export class JiracodersApplicationsService {
     }
   }
 
+  /**
+   * Raw JiraCoders application total for a half-open window.
+   * Sums every upstream bidder row — not remapped to local members.
+   */
+  async jiraApplicationTotal(from?: Date, to?: Date): Promise<number> {
+    const range = jiraStatsRange(from, to);
+    const envelope = await this.client.listBidderStats({
+      fromDate: range.fromDate,
+      toDate: range.toDate,
+      timezone: JIRA_STATS_TIME_ZONE,
+    });
+    const stats = Array.isArray(envelope.data) ? envelope.data : [];
+    let total = 0;
+    for (const row of stats) {
+      total += Number(row.applicationsCount) || 0;
+    }
+    return total;
+  }
+
   async applicationCountsByBidder(
     from?: Date,
     to?: Date,
@@ -353,11 +374,10 @@ export class JiracodersApplicationsService {
     fresh = false,
   ): Promise<CreditedApplication[]> {
     const bidders = await this.loadLocalBidders();
-    // Upstream list ignores from/to dates; ask for applied-only so the page
-    // budget is spent on rows that can count toward totals.
+    // Upstream list ignores from/to dates; fetch all statuses so draft + applied
+    // both count toward dashboard and team totals.
     const mapped = await this.collectMapped(
       {
-        status: 'applied',
         fromDate: from ? utcDateKey(from) : undefined,
         toDate: to ? utcDateKey(new Date(to.getTime() - 1)) : undefined,
       },

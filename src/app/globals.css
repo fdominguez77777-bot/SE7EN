@@ -829,25 +829,35 @@ label .req,
 .period-toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: 12px;
-  padding: 10px 12px;
+  padding: 14px 12px 10px;
 }
 
-.period-toolbar .apps-field {
-  min-width: 0;
+.period-field {
+  position: relative;
+  min-width: 10.5rem;
 }
 
-.period-toolbar .apps-field label {
-  display: block;
-  height: 16px;
+.period-field > label {
+  position: absolute;
+  top: -8px;
+  left: 10px;
+  z-index: 1;
   margin: 0;
-  line-height: 16px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  pointer-events: none;
 }
 
-.period-toolbar .input-field,
-.period-toolbar select.input-field,
-.period-toolbar input[type='date'] {
+.period-field .input-field,
+.period-field select.input-field,
+.period-field input[type='date'] {
   box-sizing: border-box;
   width: 100%;
   min-width: 10.5rem;
@@ -859,9 +869,19 @@ label .req,
   line-height: 38px;
 }
 
-.period-toolbar input[type='date']::-webkit-datetime-edit,
-.period-toolbar input[type='date']::-webkit-datetime-edit-fields-wrapper {
+.period-field input[type='date']::-webkit-datetime-edit,
+.period-field input[type='date']::-webkit-datetime-edit-fields-wrapper {
   padding: 0;
+}
+
+.period-field.is-disabled {
+  opacity: 0.55;
+}
+
+.period-field.is-disabled .input-field,
+.period-field.is-disabled input[type='date'] {
+  cursor: not-allowed;
+  color: var(--text-muted);
 }
 
 .period-toolbar-actions {
@@ -870,16 +890,12 @@ label .req,
   align-items: center;
   gap: 8px;
   min-height: 40px;
-  padding-top: 0;
 }
 
-.period-toolbar-actions .period-toolbar-range {
-  margin: 0;
-  padding: 0;
-  color: var(--text-secondary);
-  font-size: 13px;
-  line-height: 1.2;
-  white-space: nowrap;
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .glass-toolbar .period-field > label {
+    background: rgba(21, 23, 27, 0.96);
+  }
 }
 
 .apps-bulk {
@@ -2930,6 +2946,10 @@ a.iv-meet-link:hover {
   gap: 12px;
 }
 
+.dash-kpi-row--admin {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .dash-kpi {
   display: flex;
   flex-direction: column;
@@ -3205,7 +3225,8 @@ a.iv-meet-link:hover {
 }
 
 @media (max-width: 900px) {
-  .dash-kpi-row {
+  .dash-kpi-row,
+  .dash-kpi-row--admin {
     grid-template-columns: 1fr;
   }
 
@@ -3353,11 +3374,28 @@ a.iv-meet-link:hover {
 
 .race-runner {
   position: absolute;
-  bottom: 1px;
-  width: 48px;
-  height: 38px;
-  transform: translateX(-84%);
+  bottom: 2px;
+  width: 52px;
+  height: 40px;
+  transform: translateX(-80%);
   z-index: 1;
+  animation: race-stride 0.42s ease-in-out infinite;
+}
+
+.race-lane:nth-child(2) .race-runner,
+.race-lane:nth-child(2) .race-streak path,
+.race-lane:nth-child(2) .race-shadow {
+  animation-delay: -0.14s;
+}
+
+.race-lane:nth-child(3) .race-runner,
+.race-lane:nth-child(3) .race-streak path,
+.race-lane:nth-child(3) .race-shadow {
+  animation-delay: -0.28s;
+}
+
+.race-lane.is-leader .race-runner {
+  animation-duration: 0.34s;
 }
 
 .race-figure {
@@ -3365,38 +3403,93 @@ a.iv-meet-link:hover {
   width: 100%;
   height: 100%;
   overflow: visible;
-  color: #efeae4;
+  color: #f4efe8;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.32));
 }
 
 .race-lane.is-leader .race-figure {
   color: var(--accent);
 }
 
-.race-figure path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.05;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.race-body,
+.race-body path,
+.race-body circle {
+  fill: currentColor;
+  stroke: none;
 }
 
 .race-streak {
-  opacity: 0.9;
+  opacity: 0.85;
 }
 
 .race-streak path {
-  stroke-width: 1.35;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-dasharray: 10 6;
+  opacity: 0.55;
+  animation: race-streak 0.42s linear infinite;
 }
 
-.race-figure circle {
-  fill: currentColor;
-  stroke: none;
+.race-figure.is-lead .race-streak path {
+  opacity: 0.9;
+  stroke-width: 2.1;
+  animation-duration: 0.34s;
 }
 
 .race-shadow {
   fill: currentColor;
   stroke: none;
   opacity: 0.22;
+  transform-origin: 32px 38px;
+  animation: race-shadow 0.42s ease-in-out infinite;
+}
+
+.race-lane.is-leader .race-shadow {
+  animation-duration: 0.34s;
+}
+
+@keyframes race-stride {
+  0%,
+  100% {
+    transform: translateX(-80%) translateY(0);
+  }
+  50% {
+    transform: translateX(-80%) translateY(-2px);
+  }
+}
+
+@keyframes race-streak {
+  0%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.45;
+  }
+  50% {
+    stroke-dashoffset: -6;
+    opacity: 0.85;
+  }
+}
+
+@keyframes race-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: scaleX(0.88);
+    opacity: 0.14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .race-runner,
+  .race-streak path,
+  .race-shadow {
+    animation: none;
+  }
 }
 
 .race-flag {

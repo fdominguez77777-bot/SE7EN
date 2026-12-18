@@ -48,6 +48,7 @@ function metricForPeriod(
 
 export function DashboardPage() {
   const { user } = useAuth()
+  const isAdmin = Boolean(user && hasMemberRole(user, 'ADMIN'))
   const isStaff = Boolean(
     user && hasAnyMemberRole(user, ['ADMIN', 'BID_MANAGER']),
   )
@@ -134,6 +135,7 @@ export function DashboardPage() {
   const todayInts = summary?.todayInterviews ?? 0
   const weekApps = summary?.weekApplications ?? 0
   const weekInts = summary?.weekInterviews ?? 0
+  const jiraApps = summary?.jiraApplications ?? null
   const activeBidderCount = summary?.activeBidderCount ?? 0
   const appChange = percentChange(periodApps, prevApps)
   const intChange = percentChange(periodInts, prevInts)
@@ -153,8 +155,12 @@ export function DashboardPage() {
     [summary, rankMetric],
   )
   const weekPoints = summary?.weekDaily ?? []
+  const appSpark = weekPoints.map((point) => point.applications)
   const intSpark = weekPoints.map((point) => point.interviews ?? 0)
   const sparkDates = weekPoints.map((point) => point.date)
+  const jiraWeekPoints = summary?.jiraWeekDaily ?? []
+  const jiraSpark = jiraWeekPoints.map((point) => point.applications)
+  const jiraSparkDates = jiraWeekPoints.map((point) => point.date)
 
   const performance = useMemo(() => {
     const pool = (summary?.bidders ?? []).filter((bidder) => {
@@ -261,23 +267,24 @@ export function DashboardPage() {
         onPreset={period.onPreset}
         onFromDate={period.setFromDate}
         onToDate={period.setToDate}
-        onRange={period.applyCustom}
         onFilter={period.applyFilter}
-        openDatesSignal={period.openDatesSignal}
         onRefresh={() => {
           setLoading(true)
           load()
             .catch((err) => setError(getApiErrorMessage(err)))
             .finally(() => setLoading(false))
         }}
-        label={range.label}
       />
 
       {error ? <Alert>{error}</Alert> : null}
-      <div className="dash-kpi-row" aria-busy={loading}>
+      <div
+        className={`dash-kpi-row${isAdmin ? ' dash-kpi-row--admin' : ''}`}
+        aria-busy={loading}
+      >
         {loading ? (
           <>
             <KpiSkeleton />
+            {isAdmin ? <KpiSkeleton /> : null}
             <KpiSkeleton />
           </>
         ) : (
@@ -295,9 +302,28 @@ export function DashboardPage() {
                       ? 'This week'
                       : range.label
               }
+              sparkline={appSpark}
+              sparkDates={sparkDates}
               selected={rankMetric === 'applications'}
               onSelect={selectAppsRanking}
             />
+            {isAdmin ? (
+              <KpiCard
+                label="Jira applications"
+                value={jiraApps ?? 0}
+                hint={
+                  jiraApps == null
+                    ? 'Jira total unavailable'
+                    : filterPreset === 'today'
+                      ? 'From Jira · Today'
+                      : filterPreset === 'weekdays'
+                        ? 'From Jira · This week'
+                        : `From Jira · ${range.label}`
+                }
+                sparkline={jiraSpark}
+                sparkDates={jiraSparkDates}
+              />
+            ) : null}
             <KpiCard
               label="Interviews"
               value={intsKpi}

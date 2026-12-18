@@ -297,10 +297,9 @@ export function sumCountMap(counts: Map<number, number>) {
   return total;
 }
 
-/** Only Applied rows count. Draft stays on the applications list and out of totals. */
-export function countsTowardApplicationTotal(status: string | null | undefined) {
-  const normalized = (status ?? '').trim().toLowerCase();
-  return normalized === 'applied';
+/** Every Jira row counts toward totals, including draft and applied. */
+export function countsTowardApplicationTotal(_status?: string | null) {
+  return true;
 }
 
 export function countApplicationsByBidderName(

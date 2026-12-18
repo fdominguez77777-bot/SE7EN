@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 
 import { Button } from './chrome'
-import { DateRangePicker } from './DateRangePicker'
 import {
   PERIOD_PRESET_OPTIONS,
   datesForPreset,
@@ -15,7 +14,6 @@ export function usePeriodFilter(defaultPreset: PeriodPreset = 'today') {
   const [preset, setPreset] = useState<PeriodPreset>(defaultPreset)
   const [fromDate, setFromDate] = useState(initial.fromDate)
   const [toDate, setToDate] = useState(initial.toDate)
-  const [openDatesSignal, setOpenDatesSignal] = useState(0)
   const [applied, setApplied] = useState({
     preset: defaultPreset,
     fromDate: initial.fromDate,
@@ -26,14 +24,9 @@ export function usePeriodFilter(defaultPreset: PeriodPreset = 'today') {
     [applied],
   )
 
-  function requestOpenDates() {
-    setOpenDatesSignal((value) => value + 1)
-  }
-
   function onPreset(next: PeriodPreset) {
     setPreset(next)
     if (next === 'custom') {
-      requestOpenDates()
       return
     }
     const dates = datesForPreset(next, fromDate, toDate)
@@ -53,10 +46,9 @@ export function usePeriodFilter(defaultPreset: PeriodPreset = 'today') {
     setApplied({ preset: 'custom', fromDate: nextFrom, toDate: nextTo })
   }
 
-  /** Switch to Custom ranking/filter and open the calendar to pick days. */
+  /** Switch ranking/filter to Custom so From/To can be edited. */
   function beginCustomRange() {
     setPreset('custom')
-    requestOpenDates()
   }
 
   return {
@@ -69,7 +61,6 @@ export function usePeriodFilter(defaultPreset: PeriodPreset = 'today') {
     applyFilter,
     applyCustom,
     beginCustomRange,
-    openDatesSignal,
     range,
     applied,
   }
@@ -82,11 +73,8 @@ export function PeriodSelector({
   onPreset,
   onFromDate,
   onToDate,
-  onRange,
   onFilter,
   onRefresh,
-  openDatesSignal,
-  label,
 }: {
   preset: PeriodPreset
   fromDate: string
@@ -94,28 +82,17 @@ export function PeriodSelector({
   onPreset: (preset: PeriodPreset) => void
   onFromDate: (value: string) => void
   onToDate: (value: string) => void
-  /** Picking a range on the calendar switches to Custom; when set, it applies immediately. */
-  onRange?: (fromDate: string, toDate: string) => void
   onFilter?: () => void
   onRefresh?: () => void
-  openDatesSignal?: number
-  label?: string
 }) {
   const shown = datesForPreset(preset, fromDate, toDate)
-
-  function pickRange(nextFrom: string, nextTo: string) {
-    if (onRange) {
-      onRange(nextFrom, nextTo)
-      return
-    }
-    onPreset('custom')
-    onFromDate(nextFrom)
-    onToDate(nextTo)
-  }
+  const isCustom = preset === 'custom'
+  const fromValue = isCustom ? fromDate : shown.fromDate
+  const toValue = isCustom ? toDate : shown.toDate
 
   return (
     <div className="period-toolbar glass-toolbar">
-      <div className="apps-field">
+      <div className="period-field">
         <label htmlFor="period-range">Date Range</label>
         <select
           id="period-range"
@@ -130,16 +107,31 @@ export function PeriodSelector({
           ))}
         </select>
       </div>
-      <div className="apps-field">
-        <label htmlFor="period-dates">Dates</label>
-        <DateRangePicker
-          id="period-dates"
-          from={shown.fromDate}
-          to={shown.toDate}
-          onChange={pickRange}
-          openSignal={openDatesSignal}
+
+      <div className={`period-field${isCustom ? '' : ' is-disabled'}`}>
+        <label htmlFor="period-from">From</label>
+        <input
+          id="period-from"
+          type="date"
+          className="input-field"
+          value={fromValue}
+          disabled={!isCustom}
+          onChange={(event) => onFromDate(event.target.value)}
         />
       </div>
+
+      <div className={`period-field${isCustom ? '' : ' is-disabled'}`}>
+        <label htmlFor="period-to">To</label>
+        <input
+          id="period-to"
+          type="date"
+          className="input-field"
+          value={toValue}
+          disabled={!isCustom}
+          onChange={(event) => onToDate(event.target.value)}
+        />
+      </div>
+
       <div className="period-toolbar-actions">
         <Button type="button" onClick={() => onFilter?.()}>
           Filter
@@ -150,7 +142,6 @@ export function PeriodSelector({
             Refresh
           </Button>
         ) : null}
-        {label ? <p className="period-toolbar-range">{label}</p> : null}
       </div>
     </div>
   )

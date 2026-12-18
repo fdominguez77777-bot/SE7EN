@@ -137,6 +137,8 @@ export class DashboardService {
         todayInterviews: 0,
         weekApplications: 0,
         weekInterviews: 0,
+        jiraApplications: null,
+        jiraWeekDaily: null,
         daily: [],
         bidders: [],
         recent: [],
@@ -196,9 +198,16 @@ export class DashboardService {
       };
     });
 
-    const [applicationRows, interviewRows] = await Promise.all([
+    const jiraTotalPromise = hasRole(actor, UserRole.ADMIN)
+      ? this.jiraApplications
+          .jiraApplicationTotal(start, end)
+          .catch(() => null)
+      : Promise.resolve(null);
+
+    const [applicationRows, interviewRows, jiraApplications] = await Promise.all([
       applicationCredits,
       this.loadInterviewCredits(windowFrom, windowTo, bidderInputs, actor),
+      jiraTotalPromise,
     ]);
 
     // Anyone with Bidder counts on the board, including Bid Manager + Bidder dual roles.
@@ -316,6 +325,16 @@ export class DashboardService {
       todayInterviews: todayInts.length,
       weekApplications: weekApps.length,
       weekInterviews: weekInts.length,
+      jiraApplications,
+      jiraWeekDaily: hasRole(actor, UserRole.ADMIN)
+        ? dailyCounts(
+            applicationRows
+              .filter((row) => inTimeRange(row.appliedAt, weekFrom, weekdayEnd))
+              .map((row) => row.appliedAt),
+            weekFrom,
+            weekdayEnd,
+          ).map((row) => ({ ...row, interviews: 0 }))
+        : null,
       daily: dailyCounts(
         selectedApps.map((row) => row.appliedAt),
         start,
@@ -401,9 +420,6 @@ export class DashboardService {
         .createQueryBuilder('app')
         .leftJoinAndSelect('app.bidder', 'bidder')
         .where('app.appliedAt >= :from AND app.appliedAt < :to', { from, to })
-        .andWhere('LOWER(app.status) IN (:...statuses)', {
-          statuses: ['applied'],
-        })
         .orderBy('app.appliedAt', 'DESC')
         .getMany();
       return rows.map((row) => ({

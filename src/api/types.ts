@@ -189,6 +189,10 @@ export type DashboardSummary = {
   todayInterviews: number
   weekApplications: number
   weekInterviews: number
+  /** Raw JiraCoders total for the selected period. Admin only; null for everyone else. */
+  jiraApplications: number | null
+  /** Weekday Jira application towers for the admin KPI sparkline. */
+  jiraWeekDaily: DashboardDayPoint[] | null
   daily: DashboardDayPoint[]
   weekDaily: DashboardDayPoint[]
   bidders: DashboardTeamBidder[]

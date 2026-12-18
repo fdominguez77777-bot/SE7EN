@@ -44,7 +44,7 @@ describe('bidder name matching', () => {
         ],
         team,
       ).get(5),
-    ).toBe(1);
+    ).toBe(2);
   });
 
   it('matches short Jira handles that uniquely prefix a local name', () => {
@@ -92,7 +92,7 @@ describe('bidder name matching', () => {
       team,
     );
     expect(counts.get(4)).toBe(1);
-    expect(counts.get(2)).toBe(1);
+    expect(counts.get(2)).toBe(2);
     expect(counts.get(9)).toBe(1);
   });
 
@@ -285,16 +285,16 @@ describe('creditApplicationBidderId', () => {
 });
 
 describe('application status counting', () => {
-  it('counts only applied applications', () => {
-    expect(countsTowardApplicationTotal('draft')).toBe(false);
-    expect(countsTowardApplicationTotal('Draft')).toBe(false);
+  it('counts every application status toward totals', () => {
+    expect(countsTowardApplicationTotal('draft')).toBe(true);
+    expect(countsTowardApplicationTotal('Draft')).toBe(true);
     expect(countsTowardApplicationTotal('applied')).toBe(true);
     expect(countsTowardApplicationTotal('Applied')).toBe(true);
-    expect(countsTowardApplicationTotal('interviewing')).toBe(false);
-    expect(countsTowardApplicationTotal('')).toBe(false);
+    expect(countsTowardApplicationTotal('interviewing')).toBe(true);
+    expect(countsTowardApplicationTotal('')).toBe(true);
   });
 
-  it('credits bidder totals from applied rows only', () => {
+  it('credits bidder totals from draft and applied rows', () => {
     const local = [
       { id: 8, name: 'Yel' },
       { id: 3, name: 'Ada Lovelace' },
@@ -310,7 +310,7 @@ describe('application status counting', () => {
       ],
       local,
     );
-    expect(counts.get(8)).toBe(2);
-    expect(counts.get(3) ?? 0).toBe(0);
+    expect(counts.get(8)).toBe(4);
+    expect(counts.get(3)).toBe(2);
   });
 });
